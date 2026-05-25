@@ -141,6 +141,48 @@ int main(void)
                     continue;
                 }
             }
+            else
+            {
+                char request_buffer[4096];
+
+                int received_bytes;
+
+                received_bytes = recv(
+                    triggered_file_descriptor,
+                    request_buffer,
+                    sizeof(request_buffer) - 1,
+                    0);
+
+                /*
+                 * Cliente desconectado
+                 */
+                if (received_bytes <= 0)
+                {
+                    printf(
+                        "Cliente desconectado en socket %d\n",
+                        triggered_file_descriptor);
+
+                    epoll_ctl(
+                        epoll_file_descriptor,
+                        EPOLL_CTL_DEL,
+                        triggered_file_descriptor,
+                        NULL);
+
+                    close(triggered_file_descriptor);
+
+                    continue;
+                }
+
+                /*
+                 * Convertir a string segura
+                 */
+                request_buffer[received_bytes] = '\0';
+
+                printf(
+                    "Datos recibidos del socket %d:\n%s\n",
+                    triggered_file_descriptor,
+                    request_buffer);
+            }
         }
     }
 
