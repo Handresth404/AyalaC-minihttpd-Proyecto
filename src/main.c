@@ -8,6 +8,7 @@
 #include <sys/socket.h>
 
 #include "../include/server.h"
+#include "../include/files.h"
 #include "../include/http.h"
 
 #define SERVER_PORT "8080"
@@ -213,11 +214,24 @@ int main(void)
 
                 if (strcmp(http_request.path, "/") == 0)
                 {
-                    send_http_response(
-                        triggered_file_descriptor,
-                        "200 OK",
-                        "text/html",
-                        "<h1>MiniHTTPd funcionando</h1>");
+                    char html_buffer[8192];
+
+                    if (
+                        load_file_content(
+                            "www/index.html",
+                            html_buffer,
+                            sizeof(html_buffer)) < 0)
+                    {
+                        send_404_response(triggered_file_descriptor);
+                    }
+                    else
+                    {
+                        send_http_response(
+                            triggered_file_descriptor,
+                            "200 OK",
+                            "text/html",
+                            html_buffer);
+                    }
                 }
                 else
                 {
