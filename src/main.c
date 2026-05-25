@@ -3,6 +3,7 @@
 #include <unistd.h>
 
 #include <sys/epoll.h>
+#include <sys/socket.h>
 
 #include "../include/server.h"
 
@@ -113,7 +114,24 @@ int main(void)
          */
         if (triggered_file_descriptor == server_socket)
         {
-            printf("Nueva conexion detectada\n");
+            int client_socket;
+
+            client_socket = accept(
+                server_socket,
+                NULL,
+                NULL
+            );
+
+            if (client_socket < 0)
+            {
+                perror("accept");
+                continue;
+            }
+
+            printf(
+                "Cliente conectado en socket %d\n",
+                client_socket
+            );
         }
     }
 }
