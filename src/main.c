@@ -220,10 +220,14 @@ int main(void)
                         http_request.path);
                 }
 
-                // Detectar tipo MIME del archivo solicitado 
+                printf(
+                    "Archivo solicitado: %s\n",
+                    requested_file_path);
+
+                // Detectar MIME type
                 content_type = get_mime_type(requested_file_path);
 
-                // Leer contenido del archivo solicitado
+                // Leer archivo solicitado
                 if (
                     load_file_content(
                         requested_file_path,
