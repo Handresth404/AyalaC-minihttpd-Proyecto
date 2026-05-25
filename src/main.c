@@ -194,7 +194,25 @@ int main(void)
                 }
 
                 printf("Metodo HTTP : %s\n", http_request.method);
-                printf("Ruta HTTP   : %s\n", http_request.path);
+
+                // Bloquear directory traversal cuando ingrese ".." en la ruta
+                if (strstr(http_request.path, "..") != NULL)
+                {
+                    printf("Intento de directory traversal bloqueado\n");
+
+                    send_404_response(triggered_file_descriptor);
+
+                    epoll_ctl(
+                        epoll_file_descriptor,
+                        EPOLL_CTL_DEL,
+                        triggered_file_descriptor,
+                        NULL);
+
+                    close(triggered_file_descriptor);
+
+                    continue;
+                }
+
                 printf("Version HTTP: %s\n", http_request.version);
 
                 char requested_file_path[512];
