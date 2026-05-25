@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <unistd.h>
+#include <string.h>
 
 #include <sys/epoll.h>
 #include <sys/socket.h>
@@ -182,6 +183,28 @@ int main(void)
                     "Datos recibidos del socket %d:\n%s\n",
                     triggered_file_descriptor,
                     request_buffer);
+
+                const char *http_response =
+                    "HTTP/1.1 200 OK\r\n"
+                    "Content-Type: text/html\r\n"
+                    "Content-Length: 35\r\n"
+                    "Connection: close\r\n"
+                    "\r\n"
+                    "<h1>MiniHTTPd funcionando</h1>";
+
+                send(
+                    triggered_file_descriptor,
+                    http_response,
+                    strlen(http_response),
+                    0);
+
+                epoll_ctl(
+                    epoll_file_descriptor,
+                    EPOLL_CTL_DEL,
+                    triggered_file_descriptor,
+                    NULL);
+
+                close(triggered_file_descriptor);
             }
         }
     }
