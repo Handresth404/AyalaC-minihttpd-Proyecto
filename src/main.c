@@ -76,27 +76,47 @@ int main(void)
      * Bucle principal del servidor
      */
     while (1)
+{
+    int ready_file_descriptors;
+
+    ready_file_descriptors = epoll_wait(
+        epoll_file_descriptor,
+        triggered_events,
+        MAX_EPOLL_EVENTS,
+        -1
+    );
+
+    if (ready_file_descriptors < 0)
     {
-        int ready_file_descriptors;
-
-        ready_file_descriptors = epoll_wait(
-            epoll_file_descriptor,
-            triggered_events,
-            MAX_EPOLL_EVENTS,
-            -1
-        );
-
-        if (ready_file_descriptors < 0)
-        {
-            perror("epoll_wait");
-            break;
-        }
-
-        printf(
-            "epoll detecto %d evento(s)\n",
-            ready_file_descriptors
-        );
+        perror("epoll_wait");
+        break;
     }
+
+    printf(
+        "epoll detecto %d evento(s)\n",
+        ready_file_descriptors
+    );
+
+    for (
+        int current_event = 0;
+        current_event < ready_file_descriptors;
+        current_event++
+    )
+    {
+        int triggered_file_descriptor;
+
+        triggered_file_descriptor =
+            triggered_events[current_event].data.fd;
+
+        /*
+         * Evento en el socket servidor
+         */
+        if (triggered_file_descriptor == server_socket)
+        {
+            printf("Nueva conexion detectada\n");
+        }
+    }
+}
 
     close(server_socket);
     close(epoll_file_descriptor);
