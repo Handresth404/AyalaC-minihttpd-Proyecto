@@ -55,16 +55,14 @@ int create_server_socket(const char *port)
         NULL,
         port,
         &address_hints,
-        &address_result
-    );
+        &address_result);
 
     if (address_status != 0)
     {
         fprintf(
             stderr,
             "getaddrinfo: %s\n",
-            gai_strerror(address_status)
-        );
+            gai_strerror(address_status));
 
         return -1;
     }
@@ -75,8 +73,7 @@ int create_server_socket(const char *port)
     for (
         current_address = address_result;
         current_address != NULL;
-        current_address = current_address->ai_next
-    )
+        current_address = current_address->ai_next)
     {
         /*
          * Crear socket
@@ -84,8 +81,7 @@ int create_server_socket(const char *port)
         server_socket = socket(
             current_address->ai_family,
             current_address->ai_socktype,
-            current_address->ai_protocol
-        );
+            current_address->ai_protocol);
 
         if (server_socket < 0)
         {
@@ -100,8 +96,7 @@ int create_server_socket(const char *port)
             SOL_SOCKET,
             SO_REUSEADDR,
             &socket_option,
-            sizeof(socket_option)
-        );
+            sizeof(socket_option));
 
         /*
          * Asociar socket al puerto
@@ -110,9 +105,7 @@ int create_server_socket(const char *port)
             bind(
                 server_socket,
                 current_address->ai_addr,
-                current_address->ai_addrlen
-            ) == 0
-        )
+                current_address->ai_addrlen) == 0)
         {
             break;
         }
@@ -137,9 +130,7 @@ int create_server_socket(const char *port)
     if (
         listen(
             server_socket,
-            MAX_PENDING_CONNECTIONS
-        ) < 0
-    )
+            MAX_PENDING_CONNECTIONS) < 0)
     {
         perror("listen");
 
@@ -169,9 +160,7 @@ int create_server_socket(const char *port)
         fcntl(
             server_socket,
             F_SETFL,
-            socket_flags | O_NONBLOCK
-        ) < 0
-    )
+            socket_flags | O_NONBLOCK) < 0)
     {
         perror("fcntl F_SETFL");
 

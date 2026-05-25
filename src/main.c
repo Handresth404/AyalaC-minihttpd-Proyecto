@@ -59,9 +59,7 @@ int main(void)
             epoll_file_descriptor,
             EPOLL_CTL_ADD,
             server_socket,
-            &server_event
-        ) < 0
-    )
+            &server_event) < 0)
     {
         perror("epoll_ctl");
 
@@ -77,64 +75,74 @@ int main(void)
      * Bucle principal del servidor
      */
     while (1)
-{
-    int ready_file_descriptors;
-
-    ready_file_descriptors = epoll_wait(
-        epoll_file_descriptor,
-        triggered_events,
-        MAX_EPOLL_EVENTS,
-        -1
-    );
-
-    if (ready_file_descriptors < 0)
     {
-        perror("epoll_wait");
-        break;
-    }
+        int ready_file_descriptors;
 
-    printf(
-        "epoll detecto %d evento(s)\n",
-        ready_file_descriptors
-    );
+        ready_file_descriptors = epoll_wait(
+            epoll_file_descriptor,
+            triggered_events,
+            MAX_EPOLL_EVENTS,
+            -1);
 
-    for (
-        int current_event = 0;
-        current_event < ready_file_descriptors;
-        current_event++
-    )
-    {
-        int triggered_file_descriptor;
-
-        triggered_file_descriptor =
-            triggered_events[current_event].data.fd;
-
-        /*
-         * Evento en el socket servidor
-         */
-        if (triggered_file_descriptor == server_socket)
+        if (ready_file_descriptors < 0)
         {
-            int client_socket;
+            perror("epoll_wait");
+            break;
+        }
 
-            client_socket = accept(
-                server_socket,
-                NULL,
-                NULL
-            );
+        printf(
+            "epoll detecto %d evento(s)\n",
+            ready_file_descriptors);
 
-            if (client_socket < 0)
+        for (
+            int current_event = 0;
+            current_event < ready_file_descriptors;
+            current_event++)
+        {
+            int triggered_file_descriptor;
+
+            triggered_file_descriptor =
+                triggered_events[current_event].data.fd;
+
+            /*
+             * Evento en el socket servidor
+             */
+            if (triggered_file_descriptor == server_socket)
             {
-                perror("accept");
-                continue;
-            }
+                int client_socket;
 
-            printf(
-                "Cliente conectado en socket %d\n",
-                client_socket
-            );
+                client_socket = accept(
+                    server_socket,
+                    NULL,
+                    NULL);
+
+                if (client_socket < 0)
+                {
+                    perror("accept");
+                    continue;
+                }
+
+                struct epoll_event client_event;
+
+                client_event.events = EPOLLIN;
+                client_event.data.fd = client_socket;
+
+                if (
+                    epoll_ctl(
+                        epoll_file_descriptor,
+                        EPOLL_CTL_ADD,
+                        client_socket,
+                        &client_event) < 0)
+                {
+                    perror("epoll_ctl client_socket");
+
+                    close(client_socket);
+
+                    continue;
+                }
+            }
         }
     }
-}
 
     close(server_socket);
     close(epoll_file_descriptor);
