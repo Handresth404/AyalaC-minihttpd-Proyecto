@@ -1,0 +1,105 @@
+#include <stdio.h>
+#include <stdlib.h>
+#include <unistd.h>
+
+#include <sys/epoll.h>
+
+#include "../include/server.h"
+
+#define SERVER_PORT "8080"
+#define MAX_EPOLL_EVENTS 64
+
+int main(void)
+{
+    int server_socket;
+    int epoll_file_descriptor;
+
+    struct epoll_event server_event;
+    struct epoll_event triggered_events[MAX_EPOLL_EVENTS];
+
+    printf("Iniciando MiniHTTPd...\n");
+
+    /*
+     * Crear socket servidor
+     */
+    server_socket = create_server_socket(SERVER_PORT);
+
+    if (server_socket < 0)
+    {
+        fprintf(stderr, "No se pudo crear el socket servidor\n");
+        exit(EXIT_FAILURE);
+    }
+
+    printf("Servidor escuchando en puerto %s\n", SERVER_PORT);
+
+    /*
+     * Crear instancia epoll
+     */
+    epoll_file_descriptor = epoll_create1(0);
+
+    if (epoll_file_descriptor < 0)
+    {
+        perror("epoll_create1");
+        close(server_socket);
+        exit(EXIT_FAILURE);
+    }
+
+    /*
+     * Configurar evento del socket servidor
+     */
+    server_event.events = EPOLLIN;
+    server_event.data.fd = server_socket;
+
+    /*
+     * Registrar socket servidor en epoll
+     */
+    if (
+        epoll_ctl(
+            epoll_file_descriptor,
+            EPOLL_CTL_ADD,
+            server_socket,
+            &server_event
+        ) < 0
+    )
+    {
+        perror("epoll_ctl");
+
+        close(server_socket);
+        close(epoll_file_descriptor);
+
+        exit(EXIT_FAILURE);
+    }
+
+    printf("Event loop iniciado\n");
+
+    /*
+     * Bucle principal del servidor
+     */
+    while (1)
+    {
+        int ready_file_descriptors;
+
+        ready_file_descriptors = epoll_wait(
+            epoll_file_descriptor,
+            triggered_events,
+            MAX_EPOLL_EVENTS,
+            -1
+        );
+
+        if (ready_file_descriptors < 0)
+        {
+            perror("epoll_wait");
+            break;
+        }
+
+        printf(
+            "epoll detecto %d evento(s)\n",
+            ready_file_descriptors
+        );
+    }
+
+    close(server_socket);
+    close(epoll_file_descriptor);
+
+    return 0;
+}
