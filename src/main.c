@@ -10,6 +10,7 @@
 #include "../include/server.h"
 #include "../include/files.h"
 #include "../include/http.h"
+#include "../include/mime.h"
 
 #define SERVER_PORT "8080"
 #define MAX_EPOLL_EVENTS 64
@@ -24,9 +25,7 @@ int main(void)
 
     printf("Iniciando MiniHTTPd...\n");
 
-    /*
-     * Crear socket servidor
-     */
+    // Crear socket servidor
     server_socket = create_server_socket(SERVER_PORT);
 
     if (server_socket < 0)
@@ -37,9 +36,7 @@ int main(void)
 
     printf("Servidor escuchando en puerto %s\n", SERVER_PORT);
 
-    /*
-     * Crear instancia epoll
-     */
+    // Crear instancia de epoll
     epoll_file_descriptor = epoll_create1(0);
 
     if (epoll_file_descriptor < 0)
@@ -49,15 +46,11 @@ int main(void)
         exit(EXIT_FAILURE);
     }
 
-    /*
-     * Configurar evento del socket servidor
-     */
+    // Configurar evento para socket servidor
     server_event.events = EPOLLIN;
     server_event.data.fd = server_socket;
 
-    /*
-     * Registrar socket servidor en epoll
-     */
+    // Registrar socket servidor en epoll
     if (
         epoll_ctl(
             epoll_file_descriptor,
@@ -75,9 +68,7 @@ int main(void)
 
     printf("Event loop iniciado\n");
 
-    /*
-     * Bucle principal del servidor
-     */
+    // Bucle principal del servidor
     while (1)
     {
         int ready_file_descriptors;
@@ -108,9 +99,7 @@ int main(void)
             triggered_file_descriptor =
                 triggered_events[current_event].data.fd;
 
-            /*
-             * Evento en el socket servidor
-             */
+            // Evento en socket servidor: nueva conexion
             if (triggered_file_descriptor == server_socket)
             {
                 int client_socket;
@@ -169,9 +158,7 @@ int main(void)
                     sizeof(request_buffer) - 1,
                     0);
 
-                /*
-                 * Cliente desconectado
-                 */
+                // Cliente desconectado o error
                 if (received_bytes <= 0)
                 {
                     printf(
@@ -189,9 +176,7 @@ int main(void)
                     continue;
                 }
 
-                /*
-                 * Convertir a string segura
-                 */
+                // Convertir a string segura
                 request_buffer[received_bytes] = '\0';
 
                 HttpRequest http_request;
@@ -212,30 +197,48 @@ int main(void)
                 printf("Ruta HTTP   : %s\n", http_request.path);
                 printf("Version HTTP: %s\n", http_request.version);
 
+                char requested_file_path[512];
+
+                char file_content_buffer[8192];
+
+                const char *content_type;
+
+                // Ruta raiz "/" se mapea a "www/index.html"
                 if (strcmp(http_request.path, "/") == 0)
                 {
-                    char html_buffer[8192];
-
-                    if (
-                        load_file_content(
-                            "www/index.html",
-                            html_buffer,
-                            sizeof(html_buffer)) < 0)
-                    {
-                        send_404_response(triggered_file_descriptor);
-                    }
-                    else
-                    {
-                        send_http_response(
-                            triggered_file_descriptor,
-                            "200 OK",
-                            "text/html",
-                            html_buffer);
-                    }
+                    snprintf(
+                        requested_file_path,
+                        sizeof(requested_file_path),
+                        "www/index.html");
                 }
                 else
                 {
+                    snprintf(
+                        requested_file_path,
+                        sizeof(requested_file_path),
+                        "www%s",
+                        http_request.path);
+                }
+
+                // Detectar tipo MIME del archivo solicitado 
+                content_type = get_mime_type(requested_file_path);
+
+                // Leer contenido del archivo solicitado
+                if (
+                    load_file_content(
+                        requested_file_path,
+                        file_content_buffer,
+                        sizeof(file_content_buffer)) < 0)
+                {
                     send_404_response(triggered_file_descriptor);
+                }
+                else
+                {
+                    send_http_response(
+                        triggered_file_descriptor,
+                        "200 OK",
+                        content_type,
+                        file_content_buffer);
                 }
 
                 epoll_ctl(
