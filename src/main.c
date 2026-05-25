@@ -2,6 +2,7 @@
 #include <stdlib.h>
 #include <unistd.h>
 #include <string.h>
+#include <fcntl.h>
 
 #include <sys/epoll.h>
 #include <sys/socket.h>
@@ -124,6 +125,18 @@ int main(void)
                     continue;
                 }
 
+                int client_socket_flags;
+
+                client_socket_flags = fcntl(
+                    client_socket,
+                    F_GETFL,
+                    0);
+
+                fcntl(
+                    client_socket,
+                    F_SETFL,
+                    client_socket_flags | O_NONBLOCK);
+
                 struct epoll_event client_event;
 
                 client_event.events = EPOLLIN;
@@ -198,19 +211,18 @@ int main(void)
                 printf("Ruta HTTP   : %s\n", http_request.path);
                 printf("Version HTTP: %s\n", http_request.version);
 
-                const char *http_response =
-                    "HTTP/1.1 200 OK\r\n"
-                    "Content-Type: text/html\r\n"
-                    "Content-Length: 35\r\n"
-                    "Connection: close\r\n"
-                    "\r\n"
-                    "<h1>MiniHTTPd funcionando</h1>";
-
-                send(
-                    triggered_file_descriptor,
-                    http_response,
-                    strlen(http_response),
-                    0);
+                if (strcmp(http_request.path, "/") == 0)
+                {
+                    send_http_response(
+                        triggered_file_descriptor,
+                        "200 OK",
+                        "text/html",
+                        "<h1>MiniHTTPd funcionando</h1>");
+                }
+                else
+                {
+                    send_404_response(triggered_file_descriptor);
+                }
 
                 epoll_ctl(
                     epoll_file_descriptor,
