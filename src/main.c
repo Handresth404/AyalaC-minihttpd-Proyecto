@@ -7,6 +7,7 @@
 #include <sys/socket.h>
 
 #include "../include/server.h"
+#include "../include/http.h"
 
 #define SERVER_PORT "8080"
 #define MAX_EPOLL_EVENTS 64
@@ -179,10 +180,23 @@ int main(void)
                  */
                 request_buffer[received_bytes] = '\0';
 
-                printf(
-                    "Datos recibidos del socket %d:\n%s\n",
-                    triggered_file_descriptor,
-                    request_buffer);
+                HttpRequest http_request;
+
+                if (
+                    parse_http_request(
+                        request_buffer,
+                        &http_request) < 0)
+                {
+                    printf("Solicitud HTTP invalida\n");
+
+                    close(triggered_file_descriptor);
+
+                    continue;
+                }
+
+                printf("Metodo HTTP : %s\n", http_request.method);
+                printf("Ruta HTTP   : %s\n", http_request.path);
+                printf("Version HTTP: %s\n", http_request.version);
 
                 const char *http_response =
                     "HTTP/1.1 200 OK\r\n"

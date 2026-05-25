@@ -2,7 +2,7 @@ CC = gcc
 
 CFLAGS = -Wall -Wextra
 
-SOURCE_FILES = src/main.c src/server.c
+SOURCE_FILES = src/main.c src/server.c src/http.c
 
 OUTPUT_FILE = minihttpd
 
