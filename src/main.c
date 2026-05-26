@@ -258,13 +258,20 @@ int main(void)
                 if (
                     strcmp(
                         http_request.connection,
-                        "keep-alive") == 0)
+                        "close") == 0)
                 {
-                    connection_type = "keep-alive";
+                    connection_type = "close";
                 }
                 else
                 {
-                    connection_type = "close";
+                    if (strcmp(http_request.version, "HTTP/1.0") == 0)
+                    {
+                        connection_type = "close";
+                    }
+                    else
+                    {
+                        connection_type = "keep-alive";
+                    }
                 }
 
                 printf("Version HTTP: %s\n", http_request.version);
