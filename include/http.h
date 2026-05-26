@@ -23,6 +23,7 @@ void send_http_response(
     int client_socket,
     const char *status_code,
     const char *content_type,
+    const char *connection_type,
     const char *response_body);
 
 void send_404_response(int client_socket);

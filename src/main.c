@@ -233,6 +233,20 @@ int main(void)
                     continue;
                 }
 
+                const char *connection_type;
+
+                if (
+                    strcmp(
+                        http_request.connection,
+                        "keep-alive") == 0)
+                {
+                    connection_type = "keep-alive";
+                }
+                else
+                {
+                    connection_type = "close";
+                }
+
                 printf("Version HTTP: %s\n", http_request.version);
                 printf("Host         : %s\n", http_request.host);
                 printf("User-Agent   : %s\n", http_request.user_agent);
@@ -283,16 +297,33 @@ int main(void)
                         triggered_file_descriptor,
                         "200 OK",
                         content_type,
+                        connection_type,
                         file_content_buffer);
                 }
 
-                epoll_ctl(
-                    epoll_file_descriptor,
-                    EPOLL_CTL_DEL,
-                    triggered_file_descriptor,
-                    NULL);
+                if (
+                    strcmp(connection_type, "close") == 0)
+                {
+                    epoll_ctl(
+                        epoll_file_descriptor,
+                        EPOLL_CTL_DEL,
+                        triggered_file_descriptor,
+                        NULL);
 
-                close(triggered_file_descriptor);
+                    close(triggered_file_descriptor);
+                }
+
+                if (
+                    strcmp(connection_type, "close") == 0)
+                {
+                    epoll_ctl(
+                        epoll_file_descriptor,
+                        EPOLL_CTL_DEL,
+                        triggered_file_descriptor,
+                        NULL);
+
+                    close(triggered_file_descriptor);
+                }
             }
         }
     }

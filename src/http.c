@@ -35,7 +35,7 @@ int parse_http_request(
             http_request->host);
     }
 
-     // Buscar User-Agent header
+    // Buscar User-Agent header
     char *user_agent_header;
     user_agent_header = strstr(
         request_buffer,
@@ -48,7 +48,7 @@ int parse_http_request(
             http_request->user_agent);
     }
 
-     // Buscar Connection header
+    // Buscar Connection header
     char *connection_header;
     connection_header = strstr(
         request_buffer,
@@ -71,7 +71,9 @@ void send_http_response(
     int client_socket,
     const char *status_code,
     const char *content_type,
-    const char *response_body)
+    const char *connection_type,
+    const char *response_body
+)
 {
     char response_buffer[4096];
 
@@ -87,13 +89,14 @@ void send_http_response(
         "HTTP/1.1 %s\r\n"
         "Content-Type: %s\r\n"
         "Content-Length: %d\r\n"
-        "Connection: close\r\n"
+        "Connection: %s\r\n"
         "\r\n"
         "%s",
 
         status_code,
         content_type,
         body_length,
+        connection_type,
         response_body);
 
     send(
@@ -109,6 +112,7 @@ void send_404_response(int client_socket)
         client_socket,
         "404 Not Found",
         "text/html",
+        "close",
         "<h1>404 Not Found</h1>");
 }
 
@@ -118,5 +122,6 @@ void send_405_response(int client_socket)
         client_socket,
         "405 Method Not Allowed",
         "text/html",
+        "close",
         "<h1>405 Method Not Allowed</h1>");
 }
