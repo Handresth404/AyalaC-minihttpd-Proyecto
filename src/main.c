@@ -1,8 +1,10 @@
 #include <stdio.h>
 #include <stdlib.h>
+#include <errno.h>
 #include <unistd.h>
 #include <string.h>
 #include <fcntl.h>
+#include <limits.h>
 
 #include <sys/epoll.h>
 #include <sys/socket.h>
@@ -67,6 +69,16 @@ int main(void)
     }
 
     printf("Event loop iniciado\n");
+
+    char www_root_path[PATH_MAX];
+
+    if (realpath("www", www_root_path) == NULL)
+    {
+        perror("realpath www");
+        close(server_socket);
+        close(epoll_file_descriptor);
+        exit(EXIT_FAILURE);
+    }
 
     // Bucle principal del servidor
     while (1)
@@ -188,6 +200,14 @@ int main(void)
                 {
                     printf("Solicitud HTTP invalida\n");
 
+                    send_400_response(triggered_file_descriptor);
+
+                    epoll_ctl(
+                        epoll_file_descriptor,
+                        EPOLL_CTL_DEL,
+                        triggered_file_descriptor,
+                        NULL);
+
                     close(triggered_file_descriptor);
 
                     continue;
@@ -220,7 +240,7 @@ int main(void)
                 {
                     printf("Intento de directory traversal bloqueado\n");
 
-                    send_404_response(triggered_file_descriptor);
+                    send_403_response(triggered_file_descriptor);
 
                     epoll_ctl(
                         epoll_file_descriptor,
@@ -253,6 +273,7 @@ int main(void)
                 printf("Connection   : %s\n", http_request.connection);
 
                 char requested_file_path[512];
+                char resolved_file_path[PATH_MAX];
 
                 char file_content_buffer[8192];
 
@@ -279,42 +300,69 @@ int main(void)
                     "Archivo solicitado: %s\n",
                     requested_file_path);
 
-                // Detectar MIME type
-                content_type = get_mime_type(requested_file_path);
-
-                // Leer archivo solicitado
-                if (
-                    load_file_content(
-                        requested_file_path,
-                        file_content_buffer,
-                        sizeof(file_content_buffer)) < 0)
+                if (realpath(requested_file_path, resolved_file_path) == NULL)
                 {
-                    send_404_response(triggered_file_descriptor);
+                    if (errno == EACCES || errno == EPERM)
+                    {
+                        send_403_response(triggered_file_descriptor);
+                    }
+                    else if (errno == ENOENT || errno == ENOTDIR)
+                    {
+                        send_404_response(triggered_file_descriptor);
+                    }
+                    else
+                    {
+                        send_500_response(triggered_file_descriptor);
+                    }
+                }
+                else if (
+                    strncmp(
+                        resolved_file_path,
+                        www_root_path,
+                        strlen(www_root_path)) != 0 ||
+                    (
+                        resolved_file_path[strlen(www_root_path)] != '\0' &&
+                        resolved_file_path[strlen(www_root_path)] != '/'))
+                {
+                    send_403_response(triggered_file_descriptor);
                 }
                 else
                 {
-                    send_http_response(
-                        triggered_file_descriptor,
-                        "200 OK",
-                        content_type,
-                        connection_type,
-                        file_content_buffer);
+                    // Detectar MIME type
+                    content_type = get_mime_type(resolved_file_path);
+
+                    // Leer archivo solicitado
+                    if (
+                        load_file_content(
+                            resolved_file_path,
+                            file_content_buffer,
+                            sizeof(file_content_buffer)) < 0)
+                    {
+                        if (errno == EACCES || errno == EPERM)
+                        {
+                            send_403_response(triggered_file_descriptor);
+                        }
+                        else if (errno == ENOENT || errno == ENOTDIR)
+                        {
+                            send_404_response(triggered_file_descriptor);
+                        }
+                        else
+                        {
+                            send_500_response(triggered_file_descriptor);
+                        }
+                    }
+                    else
+                    {
+                        send_http_response(
+                            triggered_file_descriptor,
+                            "200 OK",
+                            content_type,
+                            connection_type,
+                            file_content_buffer);
+                    }
                 }
 
-                if (
-                    strcmp(connection_type, "close") == 0)
-                {
-                    epoll_ctl(
-                        epoll_file_descriptor,
-                        EPOLL_CTL_DEL,
-                        triggered_file_descriptor,
-                        NULL);
-
-                    close(triggered_file_descriptor);
-                }
-
-                if (
-                    strcmp(connection_type, "close") == 0)
+                if (strcmp(connection_type, "close") == 0)
                 {
                     epoll_ctl(
                         epoll_file_descriptor,

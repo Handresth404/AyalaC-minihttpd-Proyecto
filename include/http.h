@@ -26,7 +26,10 @@ void send_http_response(
     const char *connection_type,
     const char *response_body);
 
+void send_400_response(int client_socket);
 void send_404_response(int client_socket);
+void send_403_response(int client_socket);
 void send_405_response(int client_socket);
+void send_500_response(int client_socket);
 
 #endif

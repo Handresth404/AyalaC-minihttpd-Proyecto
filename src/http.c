@@ -106,6 +106,16 @@ void send_http_response(
         0);
 }
 
+void send_400_response(int client_socket)
+{
+    send_http_response(
+        client_socket,
+        "400 Bad Request",
+        "text/html",
+        "close",
+        "<h1>400 Bad Request</h1>");
+}
+
 void send_404_response(int client_socket)
 {
     send_http_response(
@@ -116,6 +126,16 @@ void send_404_response(int client_socket)
         "<h1>404 Not Found</h1>");
 }
 
+void send_403_response(int client_socket)
+{
+    send_http_response(
+        client_socket,
+        "403 Forbidden",
+        "text/html",
+        "close",
+        "<h1>403 Forbidden</h1>");
+}
+
 void send_405_response(int client_socket)
 {
     send_http_response(
@@ -124,4 +144,14 @@ void send_405_response(int client_socket)
         "text/html",
         "close",
         "<h1>405 Method Not Allowed</h1>");
+}
+
+void send_500_response(int client_socket)
+{
+    send_http_response(
+        client_socket,
+        "500 Internal Server Error",
+        "text/html",
+        "close",
+        "<h1>500 Internal Server Error</h1>");
 }
