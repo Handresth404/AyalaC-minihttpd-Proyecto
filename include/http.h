@@ -1,6 +1,8 @@
 #ifndef HTTP_H
 #define HTTP_H
 
+#include <stddef.h>
+
 #define HTTP_METHOD_SIZE 16
 #define HTTP_PATH_SIZE 256
 #define HTTP_VERSION_SIZE 16
@@ -17,6 +19,7 @@ typedef struct
 
 int parse_http_request(
     const char *request_buffer,
+    size_t request_length,
     HttpRequest *http_request);
 
 void send_http_response(
@@ -24,7 +27,8 @@ void send_http_response(
     const char *status_code,
     const char *content_type,
     const char *connection_type,
-    const char *response_body);
+    const void *response_body,
+    int response_body_length);
 
 void send_400_response(int client_socket);
 void send_404_response(int client_socket);

@@ -191,193 +191,149 @@ int main(void)
                 // Convertir a string segura
                 request_buffer[received_bytes] = '\0';
 
-                HttpRequest http_request;
+                char *request_cursor;
+                char *request_limit;
 
-                if (
-                    parse_http_request(
-                        request_buffer,
-                        &http_request) < 0)
+                request_cursor = request_buffer;
+                request_limit = request_buffer + received_bytes;
+
+                while (request_cursor < request_limit)
                 {
-                    printf("Solicitud HTTP invalida\n");
+                    HttpRequest http_request;
+                    char *request_terminator;
+                    size_t current_request_length;
+                    const char *connection_type;
+                    int should_close_connection;
 
-                    send_400_response(triggered_file_descriptor);
+                    request_terminator = strstr(request_cursor, "\r\n\r\n");
 
-                    epoll_ctl(
-                        epoll_file_descriptor,
-                        EPOLL_CTL_DEL,
-                        triggered_file_descriptor,
-                        NULL);
+                    if (request_terminator == NULL)
+                    {
+                        printf("Solicitud HTTP incompleta o invalida\n");
 
-                    close(triggered_file_descriptor);
+                        send_400_response(triggered_file_descriptor);
 
-                    continue;
-                }
+                        epoll_ctl(
+                            epoll_file_descriptor,
+                            EPOLL_CTL_DEL,
+                            triggered_file_descriptor,
+                            NULL);
 
-                printf("Metodo HTTP : %s\n", http_request.method);
+                        close(triggered_file_descriptor);
 
-                // Solo permitir metodo GET
-                if (strcmp(http_request.method, "GET") != 0)
-                {
-                    printf(
-                        "Metodo HTTP no permitido: %s\n",
-                        http_request.method);
+                        break;
+                    }
 
-                    send_405_response(triggered_file_descriptor);
+                    current_request_length =
+                        (size_t)(request_terminator - request_cursor + 4);
 
-                    epoll_ctl(
-                        epoll_file_descriptor,
-                        EPOLL_CTL_DEL,
-                        triggered_file_descriptor,
-                        NULL);
+                    if (
+                        parse_http_request(
+                            request_cursor,
+                            current_request_length,
+                            &http_request) < 0)
+                    {
+                        printf("Solicitud HTTP invalida\n");
 
-                    close(triggered_file_descriptor);
+                        send_400_response(triggered_file_descriptor);
 
-                    continue;
-                }
+                        epoll_ctl(
+                            epoll_file_descriptor,
+                            EPOLL_CTL_DEL,
+                            triggered_file_descriptor,
+                            NULL);
 
-                // Bloquear directory traversal cuando ingrese ".." en la ruta
-                if (strstr(http_request.path, "..") != NULL)
-                {
-                    printf("Intento de directory traversal bloqueado\n");
+                        close(triggered_file_descriptor);
 
-                    send_403_response(triggered_file_descriptor);
+                        break;
+                    }
 
-                    epoll_ctl(
-                        epoll_file_descriptor,
-                        EPOLL_CTL_DEL,
-                        triggered_file_descriptor,
-                        NULL);
+                    printf("Metodo HTTP : %s\n", http_request.method);
 
-                    close(triggered_file_descriptor);
+                    // Solo permitir metodo GET
+                    if (strcmp(http_request.method, "GET") != 0)
+                    {
+                        printf(
+                            "Metodo HTTP no permitido: %s\n",
+                            http_request.method);
 
-                    continue;
-                }
+                        send_405_response(triggered_file_descriptor);
 
-                const char *connection_type;
+                        epoll_ctl(
+                            epoll_file_descriptor,
+                            EPOLL_CTL_DEL,
+                            triggered_file_descriptor,
+                            NULL);
 
-                if (
-                    strcmp(
-                        http_request.connection,
-                        "close") == 0)
-                {
-                    connection_type = "close";
-                }
-                else
-                {
-                    if (strcmp(http_request.version, "HTTP/1.0") == 0)
+                        close(triggered_file_descriptor);
+
+                        break;
+                    }
+
+                    // Bloquear directory traversal cuando ingrese ".." en la ruta
+                    if (strstr(http_request.path, "..") != NULL)
+                    {
+                        printf("Intento de directory traversal bloqueado\n");
+
+                        send_403_response(triggered_file_descriptor);
+
+                        epoll_ctl(
+                            epoll_file_descriptor,
+                            EPOLL_CTL_DEL,
+                            triggered_file_descriptor,
+                            NULL);
+
+                        close(triggered_file_descriptor);
+
+                        break;
+                    }
+
+                    if (
+                        strcmp(
+                            http_request.connection,
+                            "close") == 0)
                     {
                         connection_type = "close";
                     }
                     else
                     {
-                        connection_type = "keep-alive";
-                    }
-                }
-
-                printf("Version HTTP: %s\n", http_request.version);
-                printf("Host         : %s\n", http_request.host);
-                printf("User-Agent   : %s\n", http_request.user_agent);
-                printf("Connection   : %s\n", http_request.connection);
-
-                char requested_file_path[512];
-                char resolved_file_path[PATH_MAX];
-
-                char file_content_buffer[8192];
-
-                const char *content_type;
-
-                // Ruta raiz "/" se mapea a "www/index.html"
-                if (strcmp(http_request.path, "/") == 0)
-                {
-                    snprintf(
-                        requested_file_path,
-                        sizeof(requested_file_path),
-                        "www/index.html");
-                }
-                else
-                {
-                    snprintf(
-                        requested_file_path,
-                        sizeof(requested_file_path),
-                        "www%s",
-                        http_request.path);
-                }
-
-                printf(
-                    "Archivo solicitado: %s\n",
-                    requested_file_path);
-
-                if (realpath(requested_file_path, resolved_file_path) == NULL)
-                {
-                    if (errno == EACCES || errno == EPERM)
-                    {
-                        send_403_response(triggered_file_descriptor);
-                    }
-                    else if (errno == ENOENT || errno == ENOTDIR)
-                    {
-                        send_404_response(triggered_file_descriptor);
-                    }
-                    else
-                    {
-                        send_500_response(triggered_file_descriptor);
-                    }
-                }
-                else if (
-                    strncmp(
-                        resolved_file_path,
-                        www_root_path,
-                        strlen(www_root_path)) != 0 ||
-                    (
-                        resolved_file_path[strlen(www_root_path)] != '\0' &&
-                        resolved_file_path[strlen(www_root_path)] != '/'))
-                {
-                    send_403_response(triggered_file_descriptor);
-                }
-                else
-                {
-                    // Detectar MIME type
-                    content_type = get_mime_type(resolved_file_path);
-
-                    // Leer archivo solicitado
-                    if (
-                        load_file_content(
-                            resolved_file_path,
-                            file_content_buffer,
-                            sizeof(file_content_buffer)) < 0)
-                    {
-                        if (errno == EACCES || errno == EPERM)
+                        if (strcmp(http_request.version, "HTTP/1.0") == 0)
                         {
-                            send_403_response(triggered_file_descriptor);
-                        }
-                        else if (errno == ENOENT || errno == ENOTDIR)
-                        {
-                            send_404_response(triggered_file_descriptor);
+                            connection_type = "close";
                         }
                         else
                         {
-                            send_500_response(triggered_file_descriptor);
+                            connection_type = "keep-alive";
                         }
                     }
-                    else
-                    {
-                        send_http_response(
-                            triggered_file_descriptor,
-                            "200 OK",
-                            content_type,
-                            connection_type,
-                            file_content_buffer);
-                    }
-                }
 
-                if (strcmp(connection_type, "close") == 0)
-                {
-                    epoll_ctl(
-                        epoll_file_descriptor,
-                        EPOLL_CTL_DEL,
+                    printf("Version HTTP: %s\n", http_request.version);
+                    printf("Host         : %s\n", http_request.host);
+                    printf("User-Agent   : %s\n", http_request.user_agent);
+                    printf("Connection   : %s\n", http_request.connection);
+
+                    should_close_connection = 0;
+
+                    should_close_connection = serve_static_file_response(
                         triggered_file_descriptor,
-                        NULL);
+                        &http_request,
+                        www_root_path,
+                        connection_type);
 
-                    close(triggered_file_descriptor);
+                    if (should_close_connection)
+                    {
+                        epoll_ctl(
+                            epoll_file_descriptor,
+                            EPOLL_CTL_DEL,
+                            triggered_file_descriptor,
+                            NULL);
+
+                        close(triggered_file_descriptor);
+
+                        break;
+                    }
+
+                    request_cursor = request_terminator + 4;
                 }
             }
         }
