@@ -1,13 +1,29 @@
 <!DOCTYPE html>
 <html>
 <head>
-    <title>Proyecto MiniHTTPd</title>
+    <meta charset="UTF-8">
+    <title>MiniHTTPd — Servidor web básico</title>
+    <link rel="stylesheet" href="style.css">
 </head>
 <body>
-    <h1>Proyecto MiniHTTPd funcionandooo</h1>
-    
-    <img src="heal.png" alt="Imagen heal" width="300">
+    <main class="content">
+        <h1>MiniHTTPd — Servidor web básico</h1>
+        <figure class="hero">
+            <img src="epn.jpg" alt="Imagen epn" class="project-image" width="300">
+        </figure>
+        <section class="presentation">
+            <p class="summary">MiniHTTPd es un servidor didáctico escrito en C que muestra el ciclo completo de manejo de una petición HTTP y la entrega de recursos estáticos.</p>
+            <ol>
+                <li>Escucha en un puerto TCP y acepta conexiones entrantes desde clientes (navegadores).</li>
+                <li>Lee la petición HTTP (línea de solicitud y cabeceras) y extrae el método y la ruta solicitada.</li>
+                <li>Localiza el recurso en disco y determina su tipo MIME para la cabecera <code>Content-Type</code>.</li>
+                <li>Si el recurso existe, envía una respuesta con código 200 y el contenido; si no, responde con 404 Not Found.</li>
+                <li>Cierra la conexión o la mantiene según la implementación (keep-alive opcional).</li>
+            </ol>
+            <p>El servidor soporta métodos básicos como <strong>GET</strong> y esta diseñado para fines educativos: entender cómo funciona el flujo <em>request → response</em> en servidores web simples.</p>
+        </section>
+    </main>
 
 </body>
 </html>
-`
+`   

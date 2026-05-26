@@ -17,6 +17,19 @@
 #define SERVER_PORT "8080"
 #define MAX_EPOLL_EVENTS 64
 
+static void close_client_connection(
+    int epoll_file_descriptor,
+    int client_socket)
+{
+    epoll_ctl(
+        epoll_file_descriptor,
+        EPOLL_CTL_DEL,
+        client_socket,
+        NULL);
+
+    close(client_socket);
+}
+
 int main(void)
 {
     int server_socket;
@@ -114,48 +127,56 @@ int main(void)
             // Evento en socket servidor: nueva conexion
             if (triggered_file_descriptor == server_socket)
             {
-                int client_socket;
-
-                client_socket = accept(
-                    server_socket,
-                    NULL,
-                    NULL);
-
-                if (client_socket < 0)
+                while (1)
                 {
-                    perror("accept");
-                    continue;
-                }
+                    int client_socket;
 
-                int client_socket_flags;
+                    client_socket = accept(
+                        server_socket,
+                        NULL,
+                        NULL);
 
-                client_socket_flags = fcntl(
-                    client_socket,
-                    F_GETFL,
-                    0);
+                    if (client_socket < 0)
+                    {
+                        if (errno == EAGAIN || errno == EWOULDBLOCK)
+                        {
+                            break;
+                        }
 
-                fcntl(
-                    client_socket,
-                    F_SETFL,
-                    client_socket_flags | O_NONBLOCK);
+                        perror("accept");
+                        break;
+                    }
 
-                struct epoll_event client_event;
+                    int client_socket_flags;
 
-                client_event.events = EPOLLIN;
-                client_event.data.fd = client_socket;
-
-                if (
-                    epoll_ctl(
-                        epoll_file_descriptor,
-                        EPOLL_CTL_ADD,
+                    client_socket_flags = fcntl(
                         client_socket,
-                        &client_event) < 0)
-                {
-                    perror("epoll_ctl client_socket");
+                        F_GETFL,
+                        0);
 
-                    close(client_socket);
+                    fcntl(
+                        client_socket,
+                        F_SETFL,
+                        client_socket_flags | O_NONBLOCK);
 
-                    continue;
+                    struct epoll_event client_event;
+
+                    client_event.events = EPOLLIN | EPOLLRDHUP;
+                    client_event.data.fd = client_socket;
+
+                    if (
+                        epoll_ctl(
+                            epoll_file_descriptor,
+                            EPOLL_CTL_ADD,
+                            client_socket,
+                            &client_event) < 0)
+                    {
+                        perror("epoll_ctl client_socket");
+
+                        close(client_socket);
+
+                        continue;
+                    }
                 }
             }
             else
@@ -163,6 +184,19 @@ int main(void)
                 char request_buffer[4096];
 
                 int received_bytes;
+
+                if (triggered_events[current_event].events & (EPOLLHUP | EPOLLERR | EPOLLRDHUP))
+                {
+                    printf(
+                        "Cliente desconectado en socket %d\n",
+                        triggered_file_descriptor);
+
+                    close_client_connection(
+                        epoll_file_descriptor,
+                        triggered_file_descriptor);
+
+                    continue;
+                }
 
                 received_bytes = recv(
                     triggered_file_descriptor,
@@ -177,13 +211,9 @@ int main(void)
                         "Cliente desconectado en socket %d\n",
                         triggered_file_descriptor);
 
-                    epoll_ctl(
+                    close_client_connection(
                         epoll_file_descriptor,
-                        EPOLL_CTL_DEL,
-                        triggered_file_descriptor,
-                        NULL);
-
-                    close(triggered_file_descriptor);
+                        triggered_file_descriptor);
 
                     continue;
                 }
@@ -213,13 +243,9 @@ int main(void)
 
                         send_400_response(triggered_file_descriptor);
 
-                        epoll_ctl(
+                        close_client_connection(
                             epoll_file_descriptor,
-                            EPOLL_CTL_DEL,
-                            triggered_file_descriptor,
-                            NULL);
-
-                        close(triggered_file_descriptor);
+                            triggered_file_descriptor);
 
                         break;
                     }
@@ -237,13 +263,9 @@ int main(void)
 
                         send_400_response(triggered_file_descriptor);
 
-                        epoll_ctl(
+                        close_client_connection(
                             epoll_file_descriptor,
-                            EPOLL_CTL_DEL,
-                            triggered_file_descriptor,
-                            NULL);
-
-                        close(triggered_file_descriptor);
+                            triggered_file_descriptor);
 
                         break;
                     }
@@ -259,13 +281,9 @@ int main(void)
 
                         send_405_response(triggered_file_descriptor);
 
-                        epoll_ctl(
+                        close_client_connection(
                             epoll_file_descriptor,
-                            EPOLL_CTL_DEL,
-                            triggered_file_descriptor,
-                            NULL);
-
-                        close(triggered_file_descriptor);
+                            triggered_file_descriptor);
 
                         break;
                     }
@@ -277,13 +295,9 @@ int main(void)
 
                         send_403_response(triggered_file_descriptor);
 
-                        epoll_ctl(
+                        close_client_connection(
                             epoll_file_descriptor,
-                            EPOLL_CTL_DEL,
-                            triggered_file_descriptor,
-                            NULL);
-
-                        close(triggered_file_descriptor);
+                            triggered_file_descriptor);
 
                         break;
                     }
@@ -322,13 +336,9 @@ int main(void)
 
                     if (should_close_connection)
                     {
-                        epoll_ctl(
+                        close_client_connection(
                             epoll_file_descriptor,
-                            EPOLL_CTL_DEL,
-                            triggered_file_descriptor,
-                            NULL);
-
-                        close(triggered_file_descriptor);
+                            triggered_file_descriptor);
 
                         break;
                     }

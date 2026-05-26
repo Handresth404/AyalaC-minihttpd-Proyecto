@@ -1,4 +1,38 @@
- body {
-    background-color: rgb(255, 0, 0);
-    color: lime;
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background-color: #f2f4f8;
+    color: #222;
+}
+
+.content {
+    max-width: 720px;
+    margin: 40px auto;
+    padding: 24px;
+    background: #ffffff;
+    border-radius: 12px;
+}
+
+h1 {
+    text-align: center;
+    margin-top: 0;
+}
+
+.hero {
+    text-align: center;
+    margin: 18px 0;
+}
+
+.project-image {
+    display: block;
+    margin: 0 auto;
+    max-width: 100%;
+    height: auto;
+    border-radius: 6px;
+}
+
+.summary {
+    margin-top: 12px;
+    line-height: 1.5;
+    color: #333;
 }
