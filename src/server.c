@@ -23,34 +23,22 @@ int create_server_socket(const char *port)
     int socket_flags;
     int address_status;
 
-    /*
-     * Permitir reutilizacion rapida del puerto
-     */
+    //Permitir reutilizacion rapida del puerto
     socket_option = 1;
 
-    /*
-     * Inicializar estructura hints
-     */
+    //Inicializar estructura hints
     memset(&address_hints, 0, sizeof(address_hints));
 
-    /*
-     * IPv4 o IPv6
-     */
+    //IPv4 o IPv6
     address_hints.ai_family = AF_UNSPEC;
 
-    /*
-     * Socket TCP
-     */
+    //Socket TCP
     address_hints.ai_socktype = SOCK_STREAM;
 
-    /*
-     * Socket servidor
-     */
+    //Socket servidor
     address_hints.ai_flags = AI_PASSIVE;
 
-    /*
-     * Obtener direcciones disponibles
-     */
+    //Obtener direcciones disponibles
     address_status = getaddrinfo(
         NULL,
         port,
@@ -67,17 +55,13 @@ int create_server_socket(const char *port)
         return -1;
     }
 
-    /*
-     * Probar direcciones hasta lograr bind()
-     */
+    // Probar direcciones hasta lograr bind()
     for (
         current_address = address_result;
         current_address != NULL;
         current_address = current_address->ai_next)
     {
-        /*
-         * Crear socket
-         */
+        // Crear socket
         server_socket = socket(
             current_address->ai_family,
             current_address->ai_socktype,
@@ -88,9 +72,7 @@ int create_server_socket(const char *port)
             continue;
         }
 
-        /*
-         * Evitar "Address already in use"
-         */
+        // Evitar "Address already in use"
         setsockopt(
             server_socket,
             SOL_SOCKET,
@@ -98,9 +80,7 @@ int create_server_socket(const char *port)
             &socket_option,
             sizeof(socket_option));
 
-        /*
-         * Asociar socket al puerto
-         */
+        //Asociar socket al puerto
         if (
             bind(
                 server_socket,
@@ -115,18 +95,14 @@ int create_server_socket(const char *port)
 
     freeaddrinfo(address_result);
 
-    /*
-     * Ninguna direccion funciono
-     */
+    //Ninguna direccion funciono
     if (current_address == NULL)
     {
         fprintf(stderr, "No se pudo hacer bind()\n");
         return -1;
     }
 
-    /*
-     * Habilitar modo escucha
-     */
+    // Habilitar modo escucha
     if (
         listen(
             server_socket,
@@ -139,9 +115,7 @@ int create_server_socket(const char *port)
         return -1;
     }
 
-    /*
-     * Obtener flags actuales
-     */
+    //Obtener flags actuales
     socket_flags = fcntl(server_socket, F_GETFL, 0);
 
     if (socket_flags < 0)
@@ -153,9 +127,7 @@ int create_server_socket(const char *port)
         return -1;
     }
 
-    /*
-     * Activar modo no bloqueante
-     */
+    //Activar modo no bloqueante
     if (
         fcntl(
             server_socket,

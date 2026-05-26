@@ -131,10 +131,7 @@ int main(void)
                 {
                     int client_socket;
 
-                    client_socket = accept(
-                        server_socket,
-                        NULL,
-                        NULL);
+                    client_socket = accept(server_socket,NULL,NULL);
 
                     if (client_socket < 0)
                     {
@@ -149,15 +146,9 @@ int main(void)
 
                     int client_socket_flags;
 
-                    client_socket_flags = fcntl(
-                        client_socket,
-                        F_GETFL,
-                        0);
+                    client_socket_flags = fcntl(client_socket,F_GETFL,0);
 
-                    fcntl(
-                        client_socket,
-                        F_SETFL,
-                        client_socket_flags | O_NONBLOCK);
+                    fcntl(client_socket,F_SETFL,client_socket_flags | O_NONBLOCK);
 
                     struct epoll_event client_event;
 
@@ -165,11 +156,7 @@ int main(void)
                     client_event.data.fd = client_socket;
 
                     if (
-                        epoll_ctl(
-                            epoll_file_descriptor,
-                            EPOLL_CTL_ADD,
-                            client_socket,
-                            &client_event) < 0)
+                        epoll_ctl(epoll_file_descriptor,EPOLL_CTL_ADD,client_socket,&client_event) < 0)
                     {
                         perror("epoll_ctl client_socket");
 
