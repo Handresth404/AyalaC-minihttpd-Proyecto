@@ -76,3 +76,13 @@ void send_404_response(int client_socket)
         "<h1>404 Not Found</h1>"
     );
 }
+
+void send_405_response(int client_socket)
+{
+    send_http_response(
+        client_socket,
+        "405 Method Not Allowed",
+        "text/html",
+        "<h1>405 Method Not Allowed</h1>"
+    );
+}

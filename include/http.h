@@ -26,5 +26,6 @@ void send_http_response(
 );
 
 void send_404_response(int client_socket);
+void send_405_response(int client_socket);
 
 #endif

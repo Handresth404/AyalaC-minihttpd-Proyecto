@@ -195,6 +195,26 @@ int main(void)
 
                 printf("Metodo HTTP : %s\n", http_request.method);
 
+                // Solo permitir metodo GET
+                if (strcmp(http_request.method, "GET") != 0)
+                {
+                    printf(
+                        "Metodo HTTP no permitido: %s\n",
+                        http_request.method);
+
+                    send_405_response(triggered_file_descriptor);
+
+                    epoll_ctl(
+                        epoll_file_descriptor,
+                        EPOLL_CTL_DEL,
+                        triggered_file_descriptor,
+                        NULL);
+
+                    close(triggered_file_descriptor);
+
+                    continue;
+                }
+
                 // Bloquear directory traversal cuando ingrese ".." en la ruta
                 if (strstr(http_request.path, "..") != NULL)
                 {
