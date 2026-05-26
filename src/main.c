@@ -234,6 +234,9 @@ int main(void)
                 }
 
                 printf("Version HTTP: %s\n", http_request.version);
+                printf("Host         : %s\n", http_request.host);
+                printf("User-Agent   : %s\n", http_request.user_agent);
+                printf("Connection   : %s\n", http_request.connection);
 
                 char requested_file_path[512];
 

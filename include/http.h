@@ -10,20 +10,20 @@ typedef struct
     char method[HTTP_METHOD_SIZE];
     char path[HTTP_PATH_SIZE];
     char version[HTTP_VERSION_SIZE];
-
+    char host[256];
+    char user_agent[512];
+    char connection[64];
 } HttpRequest;
 
 int parse_http_request(
     const char *request_buffer,
-    HttpRequest *http_request
-);
+    HttpRequest *http_request);
 
 void send_http_response(
     int client_socket,
     const char *status_code,
     const char *content_type,
-    const char *response_body
-);
+    const char *response_body);
 
 void send_404_response(int client_socket);
 void send_405_response(int client_socket);

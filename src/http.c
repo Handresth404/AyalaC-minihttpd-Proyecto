@@ -7,8 +7,7 @@
 
 int parse_http_request(
     const char *request_buffer,
-    HttpRequest *http_request
-)
+    HttpRequest *http_request)
 {
     int parsed_values;
 
@@ -17,14 +16,54 @@ int parse_http_request(
         "%15s %255s %15s",
         http_request->method,
         http_request->path,
-        http_request->version
-    );
+        http_request->version);
 
+    // Inicializar headers vacios
+    http_request->host[0] = '\0';
+    http_request->user_agent[0] = '\0';
+    http_request->connection[0] = '\0';
+    // Buscar Host header
+    char *host_header;
+    host_header = strstr(
+        request_buffer,
+        "Host:");
+    if (host_header != NULL)
+    {
+        sscanf(
+            host_header,
+            "Host: %255[^\r\n]",
+            http_request->host);
+    }
+
+     // Buscar User-Agent header
+    char *user_agent_header;
+    user_agent_header = strstr(
+        request_buffer,
+        "User-Agent:");
+    if (user_agent_header != NULL)
+    {
+        sscanf(
+            user_agent_header,
+            "User-Agent: %511[^\r\n]",
+            http_request->user_agent);
+    }
+
+     // Buscar Connection header
+    char *connection_header;
+    connection_header = strstr(
+        request_buffer,
+        "Connection:");
+    if (connection_header != NULL)
+    {
+        sscanf(
+            connection_header,
+            "Connection: %63[^\r\n]",
+            http_request->connection);
+    }
     if (parsed_values != 3)
     {
         return -1;
     }
-
     return 0;
 }
 
@@ -32,8 +71,7 @@ void send_http_response(
     int client_socket,
     const char *status_code,
     const char *content_type,
-    const char *response_body
-)
+    const char *response_body)
 {
     char response_buffer[4096];
 
@@ -56,15 +94,13 @@ void send_http_response(
         status_code,
         content_type,
         body_length,
-        response_body
-    );
+        response_body);
 
     send(
         client_socket,
         response_buffer,
         response_length,
-        0
-    );
+        0);
 }
 
 void send_404_response(int client_socket)
@@ -73,8 +109,7 @@ void send_404_response(int client_socket)
         client_socket,
         "404 Not Found",
         "text/html",
-        "<h1>404 Not Found</h1>"
-    );
+        "<h1>404 Not Found</h1>");
 }
 
 void send_405_response(int client_socket)
@@ -83,6 +118,5 @@ void send_405_response(int client_socket)
         client_socket,
         "405 Method Not Allowed",
         "text/html",
-        "<h1>405 Method Not Allowed</h1>"
-    );
+        "<h1>405 Method Not Allowed</h1>");
 }
