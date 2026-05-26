@@ -23,7 +23,7 @@ El servidor escucha en el puerto `8080`.
 ```bash
 curl -i http://localhost:8080/
 curl -i http://localhost:8080/style.css
-curl -i http://localhost:8080/heal.png
+curl -i http://localhost:8080/epn.jpg
 ```
 
 ## Estructura
